@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" role="img" aria-labelledby="title">
+  <title id="title">The Lion of the Desert poster</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="450" fill="url(#sky)"/>
+  <circle cx="150" cy="150" r="64" fill="#fef3c7" opacity="0.9"/>
+  <path d="M0 300 Q75 250 150 300 T300 300 V450 H0 Z" fill="#b45309"/>
+  <path d="M0 340 Q90 300 180 345 T300 330 V450 H0 Z" fill="#78350f"/>
+  <path d="M60 450 Q70 380 120 360 Q150 350 180 365 Q230 390 245 450 Z" fill="#451a03" opacity="0.65"/>
+  <g fill="#fff7ed" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text x="150" y="382" font-size="19" letter-spacing="4">THE LION OF</text>
+    <text x="150" y="408" font-size="24" letter-spacing="3">THE DESERT</text>
+  </g>
+</svg>

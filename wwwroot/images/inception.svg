@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" role="img" aria-labelledby="title">
+  <title id="title">Inception poster</title>
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="450" fill="url(#night)"/>
+  <g fill="#1e293b">
+    <rect x="10" y="270" width="42" height="120"/>
+    <rect x="60" y="240" width="34" height="150"/>
+    <rect x="102" y="292" width="30" height="98"/>
+    <rect x="168" y="252" width="38" height="138"/>
+    <rect x="214" y="282" width="30" height="108"/>
+    <rect x="252" y="238" width="38" height="152"/>
+  </g>
+  <g fill="#facc15" opacity="0.75">
+    <rect x="18" y="286" width="6" height="8"/>
+    <rect x="34" y="306" width="6" height="8"/>
+    <rect x="68" y="258" width="6" height="8"/>
+    <rect x="80" y="286" width="6" height="8"/>
+    <rect x="176" y="270" width="6" height="8"/>
+    <rect x="194" y="300" width="6" height="8"/>
+    <rect x="260" y="256" width="6" height="8"/>
+    <rect x="276" y="284" width="6" height="8"/>
+  </g>
+  <g stroke="#bfdbfe" fill="none" stroke-width="5" stroke-linecap="round">
+    <path d="M150 250 V190"/>
+    <ellipse cx="150" cy="186" rx="22" ry="7"/>
+    <path d="M126 186 Q150 214 174 186"/>
+  </g>
+  <circle cx="150" cy="100" r="48" fill="none" stroke="#60a5fa" stroke-opacity="0.4" stroke-width="2"/>
+  <g fill="#eff6ff" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text x="150" y="382" font-size="19" letter-spacing="6">INCEPTION</text>
+    <text x="150" y="406" font-size="11" letter-spacing="3" fill="#93c5fd">YOUR MIND IS THE SCENE</text>
+  </g>
+</svg>

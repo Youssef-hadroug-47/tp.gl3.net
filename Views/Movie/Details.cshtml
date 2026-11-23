@@ -1,0 +1,31 @@
+@model ASPCoreFirstApp.Models.Movie
+@{
+    ViewData["Title"] = "Détails du film";
+}
+
+<section class="page-section">
+    <div class="page-header">
+        <div>
+            <h1>Détails du film</h1>
+            <p class="page-subtitle">Informations disponibles dans le modèle <code>Movie</code>.</p>
+        </div>
+        <a class="action-link" asp-action="Index">← Retour à la liste</a>
+    </div>
+
+    <div class="details-card">
+        <img class="details-poster" src="@Model.ImageUrl" alt="Affiche de @Model.Name" />
+        <dl class="details-list">
+            <dt>ID</dt>
+            <dd>@Model.Id</dd>
+            <dt>Nom</dt>
+            <dd>@Model.Name</dd>
+        </dl>
+    </div>
+
+    <div class="details-footer">
+        <a class="action-link" asp-action="MovieCustomer" asp-route-id="@Model.Id">
+            Voir les clients qui ont réservé ce film
+        </a>
+        <a class="action-link" href="/Movie/Edit/@Model.Id">Tester la route Edit/@Model.Id</a>
+    </div>
+</section>

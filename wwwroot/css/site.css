@@ -1,0 +1,229 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}
+/* ------------------------------------------------------------------
+   TP1 - Movie list, details and MovieCustomer views
+   ------------------------------------------------------------------ */
+
+.page-section {
+  max-width: 960px;
+  margin: 2rem auto 3rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.page-subtitle {
+  color: var(--bs-secondary-color);
+  margin-bottom: 0;
+}
+
+.count-badge {
+  background: #eef2ff;
+  color: #3730a3;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.movie-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.movie-table th,
+.movie-table td {
+  padding: 0.9rem 1.25rem;
+  vertical-align: middle;
+}
+
+.movie-table thead th {
+  text-align: left;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b7280;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.movie-table tbody tr + tr {
+  border-top: 1px solid #f1f5f9;
+}
+
+.movie-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.cell-id {
+  font-variant-numeric: tabular-nums;
+  color: #6b7280;
+  width: 4rem;
+}
+
+.cell-name {
+  font-weight: 600;
+}
+
+.movie-poster {
+  width: 56px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+  display: block;
+}
+
+.cell-actions {
+  white-space: nowrap;
+}
+
+.action-link {
+  color: #1d4ed8;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.action-link:hover {
+  text-decoration: underline;
+}
+
+.cell-actions .action-link + .action-link {
+  margin-left: 1rem;
+}
+
+.details-card {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.details-card--compact {
+  align-items: center;
+}
+
+.details-poster {
+  width: 180px;
+  height: 270px;
+  object-fit: cover;
+  border-radius: 0.6rem;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  flex: 0 0 auto;
+}
+
+.details-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.85rem 1.75rem;
+  font-size: 1.05rem;
+}
+
+.details-list dt {
+  color: #6b7280;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  align-self: center;
+}
+
+.details-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.details-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.customer-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.customer-list li {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.customer-id {
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .details-card {
+    flex-direction: column;
+  }
+
+  .details-poster {
+    width: 140px;
+    height: 210px;
+  }
+
+  .movie-table th,
+  .movie-table td {
+    padding: 0.75rem;
+  }
+}

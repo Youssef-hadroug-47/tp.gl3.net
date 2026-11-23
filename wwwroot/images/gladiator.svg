@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" role="img" aria-labelledby="title">
+  <title id="title">Gladiator poster</title>
+  <defs>
+    <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="50%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#292524"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="450" fill="url(#bronze)"/>
+  <g fill="#1c1917" opacity="0.35">
+    <circle cx="40" cy="70" r="24"/>
+    <circle cx="260" cy="110" r="38"/>
+    <circle cx="70" cy="330" r="46"/>
+    <circle cx="245" cy="290" r="28"/>
+  </g>
+  <g fill="none" stroke="#fde68a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 96 Q104 104 96 158 Q92 196 112 232 L150 262 L188 232 Q208 196 204 158 Q196 104 150 96 Z"/>
+    <path d="M126 156 Q138 142 150 156 Q162 142 174 156"/>
+    <path d="M150 162 V232"/>
+    <path d="M112 200 H188"/>
+    <path d="M96 280 Q150 320 204 280"/>
+  </g>
+  <g fill="#fffbeb" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text x="150" y="382" font-size="30" letter-spacing="5">GLADIATOR</text>
+    <text x="150" y="408" font-size="11" letter-spacing="3" fill="#fcd34d">WHAT WE DO IN LIFE ECHOES IN ETERNITY</text>
+  </g>
+</svg>

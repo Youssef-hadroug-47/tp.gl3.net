@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+
+# Test / tooling output
+TestResults/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
