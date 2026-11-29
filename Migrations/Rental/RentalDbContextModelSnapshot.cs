@@ -4,6 +4,7 @@ using ASPCoreFirstApp.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
@@ -23,42 +24,144 @@ namespace ASPCoreFirstApp.Migrations.Rental
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
             modelBuilder.Entity("ASPCoreFirstApp.Models.Customer", b =>
-            {
-                b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-                b.HasKey("Id");
-                b.ToTable("Customers", "rental");
-            });
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<int>("MembershipTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MembershipTypeId");
+
+                    b.ToTable("Customers", "rental");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Email = "amal@example.com",
+                            MembershipTypeId = 2,
+                            Name = "Amal Ben Salah"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Email = "youssef@example.com",
+                            MembershipTypeId = 1,
+                            Name = "Youssef Trabelsi"
+                        });
+                });
+
+            modelBuilder.Entity("ASPCoreFirstApp.Models.MembershipType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DiscountPercent")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MembershipTypes", "rental");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DiscountPercent = 0,
+                            Name = "Standard"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DiscountPercent = 10,
+                            Name = "Premium"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DiscountPercent = 20,
+                            Name = "Gold"
+                        });
+                });
 
             modelBuilder.Entity("ASPCoreFirstApp.Models.Rental", b =>
-            {
-                b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                b.Property<int>("CustomerId").HasColumnType("int");
-                b.Property<int>("MovieId").HasColumnType("int");
-                b.Property<DateTime>("RentedAt").HasColumnType("datetime2");
-                b.HasKey("Id");
-                b.HasIndex("CustomerId");
-                b.ToTable("Rentals", "rental");
-            });
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MovieId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RentedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("Rentals", "rental");
+                });
+
+            modelBuilder.Entity("ASPCoreFirstApp.Models.Customer", b =>
+                {
+                    b.HasOne("ASPCoreFirstApp.Models.MembershipType", "MembershipType")
+                        .WithMany("Customers")
+                        .HasForeignKey("MembershipTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MembershipType");
+                });
 
             modelBuilder.Entity("ASPCoreFirstApp.Models.Rental", b =>
-            {
-                b.HasOne("ASPCoreFirstApp.Models.Customer", "Customer")
-                    .WithMany()
-                    .HasForeignKey("CustomerId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-                b.Navigation("Customer");
-            });
+                {
+                    b.HasOne("ASPCoreFirstApp.Models.Customer", "Customer")
+                        .WithMany("Rentals")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("ASPCoreFirstApp.Models.Customer", b =>
+                {
+                    b.Navigation("Rentals");
+                });
+
+            modelBuilder.Entity("ASPCoreFirstApp.Models.MembershipType", b =>
+                {
+                    b.Navigation("Customers");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -1,0 +1,52 @@
+@model List<ASPCoreFirstApp.Models.CustomerListViewModel>
+@{
+    ViewData["Title"] = "Clients";
+}
+
+<section class="page-section">
+    <div class="page-header">
+        <div>
+            <h1>Liste des clients</h1>
+            <p class="page-subtitle">Mode de requête : @ViewBag.QueryMode</p>
+        </div>
+        <a class="btn btn-primary" asp-action="Create">+ Ajouter un client</a>
+    </div>
+
+    <div class="mb-3">
+        <a class="btn btn-outline-primary me-2" asp-action="Index" asp-route-queryMode="eager">Chargement eager</a>
+        <a class="btn btn-outline-primary" asp-action="Index" asp-route-queryMode="projection">Projection</a>
+    </div>
+
+    @if (ViewBag.GeneratedSql is string sql)
+    {
+        <details class="mb-3">
+            <summary>SQL généré</summary>
+            <pre><code>@sql</code></pre>
+        </details>
+    }
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+
+    <div class="table-wrapper">
+        <table class="movie-table">
+            <thead>
+                <tr><th>ID</th><th>Nom</th><th>E-mail</th><th>Abonnement</th><th>Réduction</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var customer in Model)
+            {
+                <tr>
+                    <td>@customer.Id</td>
+                    <td>@customer.Name</td>
+                    <td>@customer.Email</td>
+                    <td>@customer.MembershipName</td>
+                    <td>@customer.DiscountPercent %</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

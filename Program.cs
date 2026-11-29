@@ -34,6 +34,7 @@ builder.Services.AddSingleton<IMongoClient>(_ =>
 });
 
 builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
 
 var app = builder.Build();
 

@@ -13,10 +13,12 @@ public class Movie
     public string? ImageUrl { get; set; }
 
     [Required(ErrorMessage = "Sélectionnez un genre.")]
-    public int GenreId { get; set; }
+    public Guid GenreId { get; set; }
 
     public Genre? Genre { get; set; }
 
     public bool IsAvailable { get; set; } = true;
 
+    [Timestamp]
+    public byte[]? RowVersion { get; set; }
 }

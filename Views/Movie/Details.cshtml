@@ -1,6 +1,7 @@
 @model ASPCoreFirstApp.Models.MovieDetailsViewModel
 @{
     ViewData["Title"] = Model.Movie.Name;
+    string activeTab = TempData["ActiveTab"]?.ToString() ?? "details";
 }
 
 <section class="page-section">
@@ -12,7 +13,7 @@
         <div class="details-actions">
             <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Movie.Id">Modifier</a>
             <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Movie.Id">Supprimer</a>
-            <a class="btn btn-outline-secondary" asp-action="Index">Retour</a>
+            <a class="btn btn-outline-secondary" asp-action="Index">← Retour</a>
         </div>
     </div>
 
@@ -21,90 +22,190 @@
         <div class="alert alert-success" role="alert">@reviewSuccess</div>
     }
 
-    <div class="details-card">
-        @if (!string.IsNullOrWhiteSpace(Model.Movie.ImageUrl))
-        {
-            <img class="details-poster" src="@Model.Movie.ImageUrl" alt="Affiche de @Model.Movie.Name" />
-        }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
 
-        <dl class="details-list">
-            <dt>ID</dt><dd>@Model.Movie.Id</dd>
-            <dt>Nom</dt><dd>@Model.Movie.Name</dd>
-            <dt>Genre</dt><dd>@(Model.Movie.Genre?.Name ?? "—")</dd>
-            <dt>Disponible</dt>
-            <dd>@(Model.Movie.IsAvailable ? "Oui" : "Non")</dd>
-            <dt>Note moyenne</dt>
-            <dd>
-                @if (Model.AverageRating is double average)
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success" role="alert">@success</div>
+    }
+
+    <ul class="nav nav-tabs film-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "details" ? "active" : "")"
+                    id="details-tab" data-bs-toggle="tab" data-bs-target="#details-pane"
+                    type="button" role="tab" aria-controls="details-pane"
+                    aria-selected="@(activeTab == "details")">Détails</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "rental" ? "active" : "")"
+                    id="rental-tab" data-bs-toggle="tab" data-bs-target="#rental-pane"
+                    type="button" role="tab" aria-controls="rental-pane"
+                    aria-selected="@(activeTab == "rental")">Louer</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(activeTab == "reviews" ? "active" : "")"
+                    id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews-pane"
+                    type="button" role="tab" aria-controls="reviews-pane"
+                    aria-selected="@(activeTab == "reviews")">Avis</button>
+        </li>
+    </ul>
+
+    <div class="tab-content film-tab-content">
+        <div class="tab-pane fade @(activeTab == "details" ? "show active" : "")"
+             id="details-pane" role="tabpanel" aria-labelledby="details-tab">
+            <div class="details-card">
+                @if (!string.IsNullOrWhiteSpace(Model.Movie.ImageUrl))
                 {
-                    <span>@average.ToString("0.0") / 5 (@Model.Reviews.Count avis)</span>
+                    <img class="details-poster" src="@Model.Movie.ImageUrl" alt="Affiche de @Model.Movie.Name" />
+                }
+
+                <dl class="details-list">
+                    <dt>ID</dt><dd>@Model.Movie.Id</dd>
+                    <dt>Nom</dt><dd>@Model.Movie.Name</dd>
+                    <dt>Genre</dt><dd>@(Model.Movie.Genre?.Name ?? "—")</dd>
+                    <dt>Disponible</dt>
+                    <dd>
+                        @if (Model.Movie.IsAvailable)
+                        {
+                            <span class="status-badge status-badge--available">Disponible</span>
+                        }
+                        else
+                        {
+                            <span class="status-badge status-badge--unavailable">Loué</span>
+                        }
+                    </dd>
+                    <dt>Note moyenne</dt>
+                    <dd>
+                        @if (Model.AverageRating is double average)
+                        {
+                            <span class="review-rating">@average.ToString("0.0") / 5</span>
+                            <span class="text-muted">(@Model.Reviews.Count avis)</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Aucun avis</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="tab-pane fade @(activeTab == "rental" ? "show active" : "")"
+             id="rental-pane" role="tabpanel" aria-labelledby="rental-tab">
+            @if (Model.Movie.IsAvailable)
+            {
+                <div class="reviews-section">
+                    <h2>Louer ce film</h2>
+                    <form asp-action="Rent" method="post" class="form-card">
+                        <input type="hidden" name="movieId" value="@Model.Movie.Id" />
+                        <div class="mb-3">
+                            <label for="customerId" class="form-label">Client</label>
+                            <select id="customerId" name="customerId" class="form-select" required>
+                                <option value="">Sélectionner un client</option>
+                                @foreach (var customer in Model.Customers)
+                                {
+                                    <option value="@customer.Id">@customer.Name (@(customer.MembershipType?.Name ?? "Sans abonnement"))</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Louer</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning mt-3" role="alert">
+                    Ce film est actuellement loué et ne peut pas être loué à nouveau.
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade @(activeTab == "reviews" ? "show active" : "")"
+             id="reviews-pane" role="tabpanel" aria-labelledby="reviews-tab">
+            <div class="reviews-section">
+                <h2>Avis clients</h2>
+
+                @if (!string.IsNullOrWhiteSpace(Model.ReviewError))
+                {
+                    <div class="alert alert-warning" role="alert">@Model.ReviewError</div>
+                }
+
+                @if (Model.Reviews.Count == 0)
+                {
+                    <p class="text-muted">Aucun avis n'a encore été déposé pour ce film.</p>
                 }
                 else
                 {
-                    <span>Aucun avis</span>
-                }
-            </dd>
-        </dl>
-    </div>
-
-    <section class="reviews-section">
-        <h2>Avis clients</h2>
-        @if (!string.IsNullOrWhiteSpace(Model.ReviewError))
-        {
-            <div class="alert alert-warning" role="alert">@Model.ReviewError</div>
-        }
-        @if (Model.Reviews.Count == 0)
-        {
-            <p class="text-muted">Aucun avis n'a encore été déposé pour ce film.</p>
-        }
-        @foreach (var review in Model.Reviews)
-        {
-            <article class="review-card">
-                <p><strong>@review.AuthorName</strong> — @review.Rating / 5</p>
-                @if (!string.IsNullOrWhiteSpace(review.Comment))
-                {
-                    <p>@review.Comment</p>
-                }
-                @if (review.Tags.Count > 0)
-                {
-                    <p>@string.Join(", ", review.Tags)</p>
-                }
-            </article>
-        }
-    </section>
-
-    <section class="reviews-section">
-        <h2>Donner un avis</h2>
-        <form asp-action="AddReview" asp-route-id="@Model.Movie.Id" method="post" class="form-card">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="mb-3">
-                <label asp-for="NewReview.AuthorName" class="form-label">Votre nom</label>
-                <input asp-for="NewReview.AuthorName" class="form-control" />
-                <span asp-validation-for="NewReview.AuthorName" class="text-danger"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="NewReview.Rating" class="form-label">Note</label>
-                <select asp-for="NewReview.Rating" class="form-select">
-                    @for (int rating = 1; rating <= 5; rating++)
+                    @foreach (var review in Model.Reviews)
                     {
-                        <option value="@rating">@rating / 5</option>
+                        <article class="review-card">
+                            <div class="review-header">
+                                <span class="review-rating">@review.Rating / 5</span>
+                                <span class="review-date">@review.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(review.Comment))
+                            {
+                                <p class="review-comment">@review.Comment</p>
+                            }
+                            @if (review.Tags.Count > 0)
+                            {
+                                <div class="review-tags">
+                                    @foreach (var tag in review.Tags)
+                                    {
+                                        <span class="tag-badge">@tag</span>
+                                    }
+                                </div>
+                            }
+                        </article>
                     }
-                </select>
-                <span asp-validation-for="NewReview.Rating" class="text-danger"></span>
+                }
             </div>
-            <div class="mb-3">
-                <label asp-for="NewReview.Comment" class="form-label">Commentaire</label>
-                <textarea asp-for="NewReview.Comment" class="form-control" rows="3"></textarea>
-                <span asp-validation-for="NewReview.Comment" class="text-danger"></span>
+
+            <div class="reviews-section">
+                <h2>Donner un avis</h2>
+                <form asp-action="AddReview" asp-route-id="@Model.Movie.Id" method="post" class="form-card">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="NewReview.AuthorName" class="form-label">Votre nom</label>
+                        <input asp-for="NewReview.AuthorName" class="form-control" />
+                        <span asp-validation-for="NewReview.AuthorName" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NewReview.Rating" class="form-label">Note</label>
+                        <select asp-for="NewReview.Rating" class="form-select">
+                            @for (int rating = 1; rating <= 5; rating++)
+                            {
+                                <option value="@rating">@rating / 5</option>
+                            }
+                        </select>
+                        <span asp-validation-for="NewReview.Rating" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NewReview.Comment" class="form-label">Commentaire (optionnel)</label>
+                        <textarea asp-for="NewReview.Comment" class="form-control" rows="3"
+                                  placeholder="Votre avis sur le film..."></textarea>
+                        <span asp-validation-for="NewReview.Comment" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NewReview.Tags" class="form-label">Étiquettes (optionnel)</label>
+                        <input asp-for="NewReview.Tags" class="form-control"
+                               placeholder="classique, chef-d'œuvre, à revoir" />
+                        <div class="form-text">Séparez les étiquettes par des virgules.</div>
+                        <span asp-validation-for="NewReview.Tags" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Envoyer l'avis</button>
+                </form>
             </div>
-            <div class="mb-3">
-                <label asp-for="NewReview.Tags" class="form-label">Étiquettes</label>
-                <input asp-for="NewReview.Tags" class="form-control" />
-                <span asp-validation-for="NewReview.Tags" class="text-danger"></span>
-            </div>
-            <button type="submit" class="btn btn-primary">Envoyer l'avis</button>
-        </form>
-    </section>
+        </div>
+    </div>
 </section>
 
 @section Scripts {

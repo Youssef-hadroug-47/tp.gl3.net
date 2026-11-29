@@ -1,0 +1,53 @@
+@model ASPCoreFirstApp.Models.Customer
+@{
+    ViewData["Title"] = "Ajouter un client";
+}
+
+<section class="page-section page-section--narrow">
+    <h1>Ajouter un client</h1>
+
+    @if (ViewBag.Errors != null)
+    {
+        <div class="alert alert-danger">
+            <ul>
+            @foreach (string error in (List<string>)ViewBag.Errors)
+            {
+                <li>@error</li>
+            }
+            </ul>
+        </div>
+    }
+
+    <form asp-action="Create" method="post" class="form-card">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">Nom</label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">E-mail</label>
+            <input asp-for="Email" class="form-control" type="email" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="MembershipTypeId" class="form-label">Type d'abonnement</label>
+            <select asp-for="MembershipTypeId" asp-items="@ViewBag.Memberships" class="form-select">
+                <option value="">Sélectionner un abonnement</option>
+            </select>
+            <span asp-validation-for="MembershipTypeId" class="text-danger"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Annuler</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

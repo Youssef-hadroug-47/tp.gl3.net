@@ -8,7 +8,7 @@
     <p class="page-subtitle">Clients associés au film</p>
     <table class="movie-table">
         <thead>
-            <tr><th>ID</th><th>Nom</th></tr>
+            <tr><th>ID</th><th>Nom</th><th>E-mail</th></tr>
         </thead>
         <tbody>
         @foreach (var customer in Model.Customers)
@@ -16,6 +16,7 @@
             <tr>
                 <td>@customer.Id</td>
                 <td>@customer.Name</td>
+                <td>@customer.Email</td>
             </tr>
         }
         </tbody>
