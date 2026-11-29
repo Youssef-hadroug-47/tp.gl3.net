@@ -1,0 +1,29 @@
+@model ASPCoreFirstApp.Models.Movie
+@{
+    ViewData["Title"] = "Modifier un film";
+}
+
+<section class="page-section page-section--narrow">
+    <div class="page-header">
+        <div>
+            <h1>Modifier le film</h1>
+            <p class="page-subtitle">Film n° @Model.Id</p>
+        </div>
+        <a class="action-link" asp-action="Index">← Retour à la liste</a>
+    </div>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="form-card">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <partial name="_FormFields" />
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Annuler</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
 
@@ -7,18 +8,21 @@ namespace ASPCoreFirstApp.Controllers;
 [Route("[controller]")]
 public class CustomerController : Controller
 {
-    // GET /Customer/Details/1
-    // TP1 exercise 6: look up a customer in the static list by Id.
-    [HttpGet("Details/{id:int}")]
-    public IActionResult CustomerDetails(int id)
+    private readonly RentalDbContext _db;
+
+    public CustomerController(RentalDbContext db)
     {
-        Customer? customer = SampleData.Customers.FirstOrDefault(c => c.Id == id);
+        _db = db;
+    }
 
-        if (customer is null)
-        {
-            return Content("Client introuvable");
-        }
-
-        return Content($"Client {customer.Id} : {customer.Name}");
+    [HttpGet("Details/{id:int}")]
+    public async Task<IActionResult> CustomerDetails(int id)
+    {
+        Customer? customer = await _db.Customers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == id);
+        return customer is null
+            ? Content("Client introuvable")
+            : Content($"Client {customer.Id} : {customer.Name}");
     }
 }

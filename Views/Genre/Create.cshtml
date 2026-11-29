@@ -1,0 +1,33 @@
+@model ASPCoreFirstApp.Models.Genre
+@{
+    ViewData["Title"] = "Ajouter un genre";
+}
+
+<section class="page-section page-section--narrow">
+    <div class="page-header">
+        <div>
+            <h1>Ajouter un genre</h1>
+            <p class="page-subtitle">Le genre sera disponible dans le formulaire des films.</p>
+        </div>
+        <a class="action-link" asp-action="Index">← Retour aux genres</a>
+    </div>
+
+    <form asp-action="Create" method="post" class="form-card">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" placeholder="Ex. Science-fiction" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Créer le genre</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Annuler</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

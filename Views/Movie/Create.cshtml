@@ -1,0 +1,28 @@
+@model ASPCoreFirstApp.Models.Movie
+@{
+    ViewData["Title"] = "Ajouter un film";
+}
+
+<section class="page-section page-section--narrow">
+    <div class="page-header">
+        <div>
+            <h1>Ajouter un film</h1>
+            <p class="page-subtitle">Le film sera enregistré comme disponible.</p>
+        </div>
+        <a class="action-link" asp-action="Index">← Retour à la liste</a>
+    </div>
+
+    <form asp-action="Create" method="post" class="form-card">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <partial name="_FormFields" />
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Annuler</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

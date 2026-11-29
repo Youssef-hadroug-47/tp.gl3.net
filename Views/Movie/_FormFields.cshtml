@@ -1,0 +1,21 @@
+@model ASPCoreFirstApp.Models.Movie
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" placeholder="Ex. Inception" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="GenreId" class="form-label">Genre</label>
+    <select asp-for="GenreId" class="form-select" asp-items="ViewBag.Genres">
+        <option value="">-- Choisir un genre --</option>
+    </select>
+    <span asp-validation-for="GenreId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="ImageUrl" class="form-label">Affiche (URL, optionnel)</label>
+    <input asp-for="ImageUrl" class="form-control" placeholder="/images/inception.svg" />
+    <div class="form-text">Laissez vide si aucune affiche n'est disponible.</div>
+</div>

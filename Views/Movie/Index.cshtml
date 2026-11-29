@@ -1,43 +1,139 @@
-@model IEnumerable<ASPCoreFirstApp.Models.Movie>
+@model ASPCoreFirstApp.Models.MovieIndexViewModel
 @{
     ViewData["Title"] = "Films";
+}
+
+@functions {
+    private string NextSortOrder(string column) =>
+        Model.SortOrder == column ? column + "_desc" : column;
+
+    private string SortIndicator(string column) =>
+        Model.SortOrder == column ? "▲" :
+        Model.SortOrder == column + "_desc" ? "▼" : "";
 }
 
 <section class="page-section">
     <div class="page-header">
         <div>
             <h1>Liste des films</h1>
-            <p class="page-subtitle">Catalogue statique du TP1 (ID, nom et affiche).</p>
+            <p class="page-subtitle">Catalogue SQL Server — @Model.TotalCount film(s).</p>
         </div>
-        <span class="count-badge">@Model.Count() film(s)</span>
+        <a class="btn btn-primary" asp-action="Create">+ Ajouter un film</a>
     </div>
 
-    <div class="table-wrapper">
-        <table class="movie-table">
-            <thead>
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Nom</th>
-                    <th scope="col">Image</th>
-                    <th scope="col">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success" role="alert">@success</div>
+    }
+
+    @if (Model.Movies.Count == 0)
+    {
+        <div class="empty-state">
+            <p>Aucun film dans le catalogue pour le moment.</p>
+            <a class="btn btn-primary" asp-action="Create">Ajouter le premier film</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="movie-table">
+                <thead>
                     <tr>
-                        <td class="cell-id">@item.Id</td>
-                        <td class="cell-name">@item.Name</td>
-                        <td>
-                            <img class="movie-poster" src="@item.ImageUrl" alt="Affiche de @item.Name" />
-                        </td>
-                        <td class="cell-actions">
-                            <a class="action-link" asp-action="Details" asp-route-id="@item.Id">Détails</a>
-                            <a class="action-link" asp-action="MovieCustomer" asp-route-id="@item.Id">Clients</a>
-                        </td>
+                        <th scope="col">ID</th>
+                        <th scope="col">
+                            <a class="sort-link"
+                               asp-action="Index"
+                               asp-route-sortOrder="@NextSortOrder("name")"
+                               asp-route-pageSize="@Model.PageSize">
+                                Nom <span class="sort-indicator">@SortIndicator("name")</span>
+                            </a>
+                        </th>
+                        <th scope="col">
+                            <a class="sort-link"
+                               asp-action="Index"
+                               asp-route-sortOrder="@NextSortOrder("genre")"
+                               asp-route-pageSize="@Model.PageSize">
+                                Genre <span class="sort-indicator">@SortIndicator("genre")</span>
+                            </a>
+                        </th>
+                        <th scope="col">Disponible</th>
+                        <th scope="col">Image</th>
+                        <th scope="col">Actions</th>
                     </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Movies)
+                    {
+                        <tr>
+                            <td class="cell-id">@item.Id</td>
+                            <td class="cell-name">@item.Name</td>
+                            <td>@(item.Genre?.Name ?? "—")</td>
+                            <td>
+                                @if (item.IsAvailable)
+                                {
+                                    <span class="status-badge status-badge--available">Disponible</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-badge--unavailable">Loué</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                {
+                                    <img class="movie-poster" src="@item.ImageUrl" alt="Affiche de @item.Name" />
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="cell-actions">
+                                <a class="action-link" asp-action="Details" asp-route-id="@item.Id">Détails</a>
+                                <a class="action-link" asp-action="Edit" asp-route-id="@item.Id">Modifier</a>
+                                <a class="action-link action-link--danger" asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pagination-bar" aria-label="Pagination des films">
+                @if (Model.HasPreviousPage)
+                {
+                    <a class="page-nav"
+                       asp-action="Index"
+                       asp-route-sortOrder="@Model.SortOrder"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        ← Précédent
+                    </a>
                 }
-            </tbody>
-        </table>
-    </div>
+                else
+                {
+                    <span class="page-nav page-nav--disabled">← Précédent</span>
+                }
+
+                <span class="page-status">Page @Model.Page / @Model.TotalPages</span>
+
+                @if (Model.HasNextPage)
+                {
+                    <a class="page-nav"
+                       asp-action="Index"
+                       asp-route-sortOrder="@Model.SortOrder"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        Suivant →
+                    </a>
+                }
+                else
+                {
+                    <span class="page-nav page-nav--disabled">Suivant →</span>
+                }
+            </nav>
+        }
+    }
 </section>

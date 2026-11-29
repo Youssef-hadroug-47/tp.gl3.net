@@ -1,0 +1,49 @@
+@model IEnumerable<ASPCoreFirstApp.Models.Genre>
+@{
+    ViewData["Title"] = "Genres";
+}
+
+<section class="page-section">
+    <div class="page-header">
+        <div>
+            <h1>Genres</h1>
+            <p class="page-subtitle">@Model.Count() genre(s) dans le catalogue.</p>
+        </div>
+        <a class="btn btn-primary" asp-action="Create">+ Ajouter un genre</a>
+    </div>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success" role="alert">@success</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <p>Aucun genre enregistré.</p>
+            <a class="btn btn-primary" asp-action="Create">Ajouter le premier genre</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="movie-table">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Nom</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var genre in Model)
+                    {
+                        <tr>
+                            <td class="cell-id">@genre.Id</td>
+                            <td class="cell-name">@genre.Name</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

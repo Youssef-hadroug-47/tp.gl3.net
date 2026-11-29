@@ -1,0 +1,38 @@
+@model ASPCoreFirstApp.Models.Movie
+@{
+    ViewData["Title"] = "Supprimer un film";
+}
+
+<section class="page-section page-section--narrow">
+    <div class="page-header">
+        <div>
+            <h1>Supprimer le film</h1>
+            <p class="page-subtitle">Cette action est définitive.</p>
+        </div>
+        <a class="action-link" asp-action="Index">← Retour à la liste</a>
+    </div>
+
+    <div class="details-card">
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <img class="details-poster" src="@Model.ImageUrl" alt="Affiche de @Model.Name" />
+        }
+
+        <dl class="details-list">
+            <dt>ID</dt>
+            <dd>@Model.Id</dd>
+            <dt>Nom</dt>
+            <dd>@Model.Name</dd>
+            <dt>Genre</dt>
+            <dd>@(Model.Genre?.Name ?? "—")</dd>
+            <dt>Disponible</dt>
+            <dd>@(Model.IsAvailable ? "Oui" : "Non")</dd>
+        </dl>
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions form-actions--top">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Annuler</a>
+    </form>
+</section>
