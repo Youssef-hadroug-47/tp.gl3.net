@@ -1,0 +1,22 @@
+@model ASPCoreFirstApp.ViewModels.RentalHistoryItemViewModel
+@{
+    ViewData["Title"] = "Location n° " + Model.RentalId;
+}
+
+<section class="page-section page-section--narrow">
+    <div class="page-header">
+        <div>
+            <h1>Location n° @Model.RentalId</h1>
+        </div>
+        <a class="action-link" asp-action="MesLocations">← Mes locations</a>
+    </div>
+
+    <div class="details-card">
+        <dl class="details-list">
+            <dt>Film</dt>
+            <dd><a asp-controller="Movie" asp-action="Details" asp-route-id="@Model.MovieId">@Model.MovieTitle</a></dd>
+            <dt>Date</dt>
+            <dd>@Model.RentedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </div>
+</section>

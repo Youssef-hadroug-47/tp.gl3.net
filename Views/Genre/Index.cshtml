@@ -9,7 +9,10 @@
             <h1>Genres</h1>
             <p class="page-subtitle">@Model.Count() genre(s) dans le catalogue.</p>
         </div>
-        <a class="btn btn-primary" asp-action="Create">+ Ajouter un genre</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a class="btn btn-primary" asp-action="Create">+ Ajouter un genre</a>
+        }
     </div>
 
     @if (TempData["Success"] is string success)
@@ -21,7 +24,10 @@
     {
         <div class="empty-state">
             <p>Aucun genre enregistré.</p>
-            <a class="btn btn-primary" asp-action="Create">Ajouter le premier genre</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="btn btn-primary" asp-action="Create">Ajouter le premier genre</a>
+            }
         </div>
     }
     else
@@ -32,6 +38,10 @@
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">Nom</th>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <th scope="col">Actions</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
@@ -40,6 +50,13 @@
                         <tr>
                             <td class="cell-id">@genre.Id</td>
                             <td class="cell-name">@genre.Name</td>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <td class="cell-actions">
+                                    <a class="action-link" asp-action="Edit" asp-route-id="@genre.Id">Modifier</a>
+                                    <a class="action-link action-link--danger" asp-action="Delete" asp-route-id="@genre.Id">Supprimer</a>
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>

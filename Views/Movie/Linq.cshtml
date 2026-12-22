@@ -1,0 +1,93 @@
+@model ASPCoreFirstApp.ViewModels.LinqDemoViewModel
+@{
+    ViewData["Title"] = "Requêtes LINQ";
+}
+
+<section class="page-section">
+    <div class="page-header">
+        <div>
+            <h1>Requêtes LINQ (I.5)</h1>
+            <p class="page-subtitle">Résultats des requêtes des services et SQL généré par EF Core.</p>
+        </div>
+    </div>
+
+    <form asp-action="Linq" method="get" class="row g-2 align-items-end mb-4">
+        <div class="col-sm-4">
+            <label for="genreId" class="form-label">Genre (requête n°4)</label>
+            <select id="genreId" name="genreId" asp-items="@ViewBag.Genres" class="form-select"></select>
+        </div>
+        <div class="col-sm-2">
+            <label for="page" class="form-label">Page</label>
+            <input id="page" name="page" type="number" min="1" value="@Model.Page" class="form-control" />
+        </div>
+        <div class="col-sm-2">
+            <label for="pageSize" class="form-label">Taille</label>
+            <input id="pageSize" name="pageSize" type="number" min="1" max="50" value="@Model.PageSize" class="form-control" />
+        </div>
+        <div class="col-sm-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Exécuter</button>
+        </div>
+    </form>
+
+    <h2>N°4 — Films disponibles du genre, triés et paginés</h2>
+    <p>Exécution différée : filtre, tri et pagination (<code>OFFSET … FETCH</code>) sont dans le SQL.</p>
+    <pre class="bg-light p-3 border"><code>@Model.PaginatedSql</code></pre>
+    <p>Résultat : @(Model.AvailablePage.Count == 0 ? "aucun film" : string.Join(", ", Model.AvailablePage.Select(m => m.Name)))</p>
+
+    <h3>Variante avec <code>ToList()</code> placé trop tôt</h3>
+    <p>Toute la table est chargée, puis filtrée, triée et paginée en mémoire.</p>
+    <pre class="bg-light p-3 border"><code>@Model.EarlyToListSql</code></pre>
+    <p>Résultat : @(Model.AvailableEarlyToList.Count == 0 ? "aucun film" : string.Join(", ", Model.AvailableEarlyToList.Select(m => m.Name)))</p>
+
+    <h2>N°5 — Projection (MovieListItemViewModel)</h2>
+    <table class="movie-table mb-4">
+        <thead><tr><th>Nom</th><th>Genre</th><th>Disponible</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.MovieList)
+            {
+                <tr><td>@item.Name</td><td>@item.GenreName</td><td>@(item.IsAvailable ? "Oui" : "Non")</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <h2>N°6 — Nombre de films par genre</h2>
+    <table class="movie-table mb-4">
+        <thead><tr><th>Genre</th><th>Films</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.CountByGenre)
+            {
+                <tr><td>@item.GenreName</td><td>@item.Count</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <h2>N°8 — Genres supprimables</h2>
+    <table class="movie-table mb-4">
+        <thead><tr><th>Genre</th><th>Supprimable</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.GenreDeletion)
+            {
+                <tr><td>@item.GenreName</td><td>@(item.CanDelete ? "Oui" : "Non")</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <h2>N°10 — Films les plus loués</h2>
+    <table class="movie-table mb-4">
+        <thead><tr><th>Film</th><th>Locations</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.MostRented)
+            {
+                <tr><td>@item.Title</td><td>@item.RentalCount</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <h2>N°11 — Films jamais loués</h2>
+    <p>@(Model.NeverRented.Count == 0 ? "Aucun." : string.Join(", ", Model.NeverRented.Select(m => m.Name)))</p>
+
+    <h2>N°12 — Moyenne de locations par client</h2>
+    <p>@Model.AverageRentalsPerCustomer.ToString("0.00")</p>
+
+    <p class="text-muted">N°7 (recherche) : formulaire de filtres de la <a asp-action="Index">liste des films</a>. N°9 : <a asp-controller="Rental" asp-action="MesLocations" asp-route-last="3">Mes locations, 3 dernières</a>.</p>
+</section>

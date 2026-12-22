@@ -1,4 +1,4 @@
-@model ASPCoreFirstApp.Models.MovieIndexViewModel
+@model ASPCoreFirstApp.ViewModels.MovieIndexViewModel
 @{
     ViewData["Title"] = "Films";
 }
@@ -18,8 +18,39 @@
             <h1>Liste des films</h1>
             <p class="page-subtitle">Catalogue SQL Server — @Model.TotalCount film(s).</p>
         </div>
-        <a class="btn btn-primary" asp-action="Create">+ Ajouter un film</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a class="btn btn-primary" asp-action="Create">+ Ajouter un film</a>
+        }
     </div>
+
+    <form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+        <input type="hidden" name="sortOrder" value="@Model.SortOrder" />
+        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+        <div class="col-sm-4">
+            <label for="keyword" class="form-label">Titre</label>
+            <input id="keyword" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Rechercher..." />
+        </div>
+        <div class="col-sm-3">
+            <label for="genreId" class="form-label">Genre</label>
+            <select id="genreId" name="genreId" class="form-select">
+                <option value="">Tous les genres</option>
+                @foreach (var genre in Model.Genres)
+                {
+                    <option value="@genre.Id" selected="@(genre.Id == Model.GenreId)">@genre.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-3">
+            <div class="form-check">
+                <input id="onlyAvailable" name="onlyAvailable" type="checkbox" value="true" class="form-check-input" checked="@Model.OnlyAvailable" />
+                <label for="onlyAvailable" class="form-check-label">Disponibles uniquement</label>
+            </div>
+        </div>
+        <div class="col-sm-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Filtrer</button>
+        </div>
+    </form>
 
     @if (TempData["Success"] is string success)
     {
@@ -29,8 +60,11 @@
     @if (Model.Movies.Count == 0)
     {
         <div class="empty-state">
-            <p>Aucun film dans le catalogue pour le moment.</p>
-            <a class="btn btn-primary" asp-action="Create">Ajouter le premier film</a>
+            <p>Aucun film ne correspond à votre recherche.</p>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="btn btn-primary" asp-action="Create">Ajouter un film</a>
+            }
         </div>
     }
     else
@@ -44,7 +78,10 @@
                             <a class="sort-link"
                                asp-action="Index"
                                asp-route-sortOrder="@NextSortOrder("name")"
-                               asp-route-pageSize="@Model.PageSize">
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-genreId="@Model.GenreId"
+                               asp-route-onlyAvailable="@Model.OnlyAvailable">
                                 Nom <span class="sort-indicator">@SortIndicator("name")</span>
                             </a>
                         </th>
@@ -52,7 +89,10 @@
                             <a class="sort-link"
                                asp-action="Index"
                                asp-route-sortOrder="@NextSortOrder("genre")"
-                               asp-route-pageSize="@Model.PageSize">
+                               asp-route-pageSize="@Model.PageSize"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-genreId="@Model.GenreId"
+                               asp-route-onlyAvailable="@Model.OnlyAvailable">
                                 Genre <span class="sort-indicator">@SortIndicator("genre")</span>
                             </a>
                         </th>
@@ -90,8 +130,11 @@
                             </td>
                             <td class="cell-actions">
                                 <a class="action-link" asp-action="Details" asp-route-id="@item.Id">Détails</a>
-                                <a class="action-link" asp-action="Edit" asp-route-id="@item.Id">Modifier</a>
-                                <a class="action-link action-link--danger" asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a class="action-link" asp-action="Edit" asp-route-id="@item.Id">Modifier</a>
+                                    <a class="action-link action-link--danger" asp-action="Delete" asp-route-id="@item.Id">Supprimer</a>
+                                }
                             </td>
                         </tr>
                     }
@@ -108,7 +151,10 @@
                        asp-action="Index"
                        asp-route-sortOrder="@Model.SortOrder"
                        asp-route-page="@(Model.Page - 1)"
-                       asp-route-pageSize="@Model.PageSize">
+                       asp-route-pageSize="@Model.PageSize"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-genreId="@Model.GenreId"
+                               asp-route-onlyAvailable="@Model.OnlyAvailable">
                         ← Précédent
                     </a>
                 }
@@ -125,7 +171,10 @@
                        asp-action="Index"
                        asp-route-sortOrder="@Model.SortOrder"
                        asp-route-page="@(Model.Page + 1)"
-                       asp-route-pageSize="@Model.PageSize">
+                       asp-route-pageSize="@Model.PageSize"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-genreId="@Model.GenreId"
+                               asp-route-onlyAvailable="@Model.OnlyAvailable">
                         Suivant →
                     </a>
                 }

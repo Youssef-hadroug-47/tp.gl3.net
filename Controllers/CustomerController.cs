@@ -1,86 +1,33 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
+using ASPCoreFirstApp.Services;
+using ASPCoreFirstApp.ViewModels;
 
 namespace ASPCoreFirstApp.Controllers;
 
 [Route("[controller]")]
+[Authorize(Roles = "Admin")]
 public class CustomerController : Controller
 {
-    private readonly RentalDbContext _db;
+    private readonly ICustomerService _customerService;
 
-    public CustomerController(RentalDbContext db)
+    public CustomerController(ICustomerService customerService)
     {
-        _db = db;
-    }
-
-    [HttpGet("Details/{id:int}")]
-    public IActionResult CustomerDetails(int id)
-    {
-        Customer? customer = _db.Customers
-            .AsNoTracking()
-            .FirstOrDefault(c => c.Id == id);
-        return customer is null
-            ? Content("Client introuvable")
-            : Content($"Client {customer.Id} : {customer.Name}");
+        _customerService = customerService;
     }
 
     [HttpGet("")]
     [HttpGet("Index")]
-    public async Task<IActionResult> Index(string queryMode = "projection") {
-        if (queryMode == "eager") {
-            List<Customer> customers = await _db.Customers
-                .AsNoTracking()
-                .Include(c => c.MembershipType)
-                .OrderBy(c => c.Name)
-                .ToListAsync();
+    public async Task<IActionResult> Index(string queryMode = "projection")
+    {
+        bool eager = queryMode == "eager";
+        (IReadOnlyList<CustomerListViewModel> customers, string sql) = await _customerService.GetListAsync(eager);
 
-            List<CustomerListViewModel> model = customers.Select(c => new CustomerListViewModel {
-                Id = c.Id,
-                Name = c.Name,
-                Email = c.Email,
-                MembershipName = c.MembershipType?.Name ?? "—",
-                DiscountPercent = c.MembershipType?.DiscountPercent ?? 0,
-            }).ToList();
-
-            IQueryable<Customer> eagerQuery = _db.Customers
-                .AsNoTracking()
-                .Include(c => c.MembershipType)
-                .OrderBy(c => c.Name);
-            ViewBag.GeneratedSql = eagerQuery.ToQueryString();
-            ViewBag.QueryMode = "Chargement eager";
-            return View(model);
-        }
-
-        List<CustomerListViewModel> projected = await _db.Customers
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new CustomerListViewModel
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Email = c.Email,
-                MembershipName = c.MembershipType!.Name,
-                DiscountPercent = c.MembershipType!.DiscountPercent,
-            })
-            .ToListAsync();
-
-        IQueryable<CustomerListViewModel> projectionQuery = _db.Customers
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new CustomerListViewModel
-            {
-                Id = c.Id,
-                Name = c.Name,
-                Email = c.Email,
-                MembershipName = c.MembershipType!.Name,
-                DiscountPercent = c.MembershipType!.DiscountPercent,
-            });
-        ViewBag.GeneratedSql = projectionQuery.ToQueryString();
-        ViewBag.QueryMode = "Projection";
-        return View(projected);
+        ViewBag.GeneratedSql = sql;
+        ViewBag.QueryMode = eager ? "Chargement eager" : "Projection";
+        return View(customers.ToList());
     }
 
     [HttpGet("Create")]
@@ -104,23 +51,15 @@ public class CustomerController : Controller
             return View(customer);
         }
 
-        _db.Customers.Add(customer);
-        await _db.SaveChangesAsync();
+        await _customerService.CreateAsync(customer);
         TempData["Success"] = "Le client a été ajouté.";
         return RedirectToAction(nameof(Index));
     }
 
     private async Task LoadMemberships()
     {
-        List<MembershipType> memberships = await _db.MembershipTypes
-            .AsNoTracking()
-            .OrderBy(m => m.Name)
-            .ToListAsync();
-
-        ViewBag.Memberships = memberships
-            .Select(m => new SelectListItem(
-                $"{m.Name} (-{m.DiscountPercent} %)",
-                m.Id.ToString()))
+        ViewBag.Memberships = (await _customerService.GetMembershipsAsync())
+            .Select(m => new SelectListItem($"{m.Name} (-{m.DiscountPercent} %)", m.Id.ToString()))
             .ToList();
     }
 }

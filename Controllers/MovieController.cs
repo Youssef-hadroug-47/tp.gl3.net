@@ -1,44 +1,52 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 using MongoDB.Driver;
-using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
 using ASPCoreFirstApp.Services;
+using ASPCoreFirstApp.ViewModels;
 
 namespace ASPCoreFirstApp.Controllers;
 
 [Route("[controller]")]
+[Authorize(Roles = "Admin")]
 public class MovieController : Controller
 {
     private const int DefaultPageSize = 5;
     private const int MaxPageSize = 50;
 
-    private readonly ApplicationDbContext _db;
-    private readonly RentalDbContext _rentalDb;
-    private readonly ReviewService _reviewService;
+    private readonly IMovieService _movieService;
+    private readonly IGenreService _genreService;
+    private readonly ICustomerService _customerService;
     private readonly IRentalService _rentalService;
+    private readonly IReviewService _reviewService;
     private readonly ILogger<MovieController> _logger;
 
     public MovieController(
-        ApplicationDbContext db,
-        RentalDbContext rentalDb,
-        ReviewService reviewService,
+        IMovieService movieService,
+        IGenreService genreService,
+        ICustomerService customerService,
         IRentalService rentalService,
+        IReviewService reviewService,
         ILogger<MovieController> logger)
     {
-        _db = db;
-        _rentalDb = rentalDb;
-        _reviewService = reviewService;
+        _movieService = movieService;
+        _genreService = genreService;
+        _customerService = customerService;
         _rentalService = rentalService;
+        _reviewService = reviewService;
         _logger = logger;
     }
 
-    // GET /Movie and /Movie/Index?sortOrder=name&page=1&pageSize=5
+    // GET /Movie?keyword=...&genreId=...&onlyAvailable=true&sortOrder=name&page=1&pageSize=5
     [HttpGet("")]
     [HttpGet("Index")]
+    [AllowAnonymous]
     public async Task<IActionResult> Index(
-        string? sortOrder,
+        string? keyword,
+        Guid? genreId,
+        bool onlyAvailable = false,
+        string? sortOrder = null,
         int page = 1,
         int pageSize = DefaultPageSize)
     {
@@ -50,47 +58,14 @@ public class MovieController : Controller
 
         sortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "name" : sortOrder;
 
-        IQueryable<Movie> query = _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre);
-
-        query = sortOrder switch
-        {
-            "name_desc" => query.OrderByDescending(m => m.Name),
-            "genre" => query.OrderBy(m => m.Genre!.Name).ThenBy(m => m.Name),
-            "genre_desc" => query.OrderByDescending(m => m.Genre!.Name).ThenBy(m => m.Name),
-            _ => query.OrderBy(m => m.Name),
-        };
-
-        int totalCount = await query.CountAsync();
-        int totalPages = totalCount == 0
-            ? 0
-            : (int)Math.Ceiling(totalCount / (double)pageSize);
-
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
-
-        List<Movie> movies = await query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        MovieIndexViewModel viewModel = new()
-        {
-            Movies = movies,
-            SortOrder = sortOrder,
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-        };
-
+        MovieIndexViewModel viewModel = await _movieService.GetIndexAsync(
+            keyword, genreId, onlyAvailable, sortOrder, page, pageSize);
         return View(viewModel);
     }
 
     // GET /Movie/Details/1
     [HttpGet("Details/{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
         MovieDetailsViewModel? viewModel = await BuildDetailsViewModelAsync(id);
@@ -98,64 +73,42 @@ public class MovieController : Controller
     }
 
     [HttpGet("MovieCustomers/{id:int}")]
-    public async Task<IActionResult> MovieCustomers(int id) {
-        Movie? movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
+    public async Task<IActionResult> MovieCustomers(int id)
+    {
+        Movie? movie = await _movieService.GetWithGenreAsync(id);
         if (movie is null)
         {
             return NotFound();
         }
 
-        List<Customer> customers = await _rentalDb.Customers
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .ToListAsync();
-
         return View(new MovieCustomerViewModel
         {
             Movie = movie,
-            Customers = customers,
+            Customers = (await _customerService.GetAllAsync()).ToList(),
         });
     }
 
-    [HttpPost("Rent")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int movieId, int customerId) {
-        RentalResult result = await _rentalService.RentAsync(movieId, customerId);
-        if (!result.Success)
-        {
-            TempData["Error"] = result.ErrorMessage;
-            TempData["ActiveTab"] = "rental";
-        }
-        else
-        {
-            TempData["Success"] = "Le film a été loué avec succès.";
-            TempData["ActiveTab"] = "rental";
-        }
-
-        return RedirectToAction(nameof(Details), new { id = movieId });
-    }
-
-    // GET /Movie/Details/1 with the review form
     [HttpPost("Details/{id:int}/Review")]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(
         int id,
-        [Bind(Prefix = "NewReview")] ReviewInputModel input) {
-        if (!await _db.Movies.AnyAsync(m => m.Id == id)) {
+        [Bind(Prefix = "NewReview")] ReviewInputModel input)
+    {
+        if (!await _movieService.ExistsAsync(id))
+        {
             return NotFound();
         }
 
-        if (!ModelState.IsValid) {
+        if (!ModelState.IsValid)
+        {
             TempData["ActiveTab"] = "reviews";
-            MovieDetailsViewModel? invalidViewModel =
-                await BuildDetailsViewModelAsync(id, input);
+            MovieDetailsViewModel? invalidViewModel = await BuildDetailsViewModelAsync(id, input);
             return invalidViewModel is null ? NotFound() : View(nameof(Details), invalidViewModel);
         }
 
-        MovieReview review = new() {
+        MovieReview review = new()
+        {
             MovieId = id,
             AuthorName = input.AuthorName.Trim(),
             Rating = input.Rating,
@@ -175,15 +128,13 @@ public class MovieController : Controller
         {
             _logger.LogWarning(ex, "Impossible d'enregistrer l'avis du film {MovieId} dans MongoDB.", id);
 
-            MovieDetailsViewModel? viewModel =
-                await BuildDetailsViewModelAsync(id, input);
+            MovieDetailsViewModel? viewModel = await BuildDetailsViewModelAsync(id, input);
             if (viewModel is null)
             {
                 return NotFound();
             }
 
-            viewModel.ReviewError =
-                "Impossible d'enregistrer l'avis : la base MongoDB est injoignable.";
+            viewModel.ReviewError = "Impossible d'enregistrer l'avis : la base MongoDB est injoignable.";
             TempData["ActiveTab"] = "reviews";
             return View(nameof(Details), viewModel);
         }
@@ -191,7 +142,8 @@ public class MovieController : Controller
 
     // GET /Movie/Create
     [HttpGet("Create")]
-    public async Task<IActionResult> Create() {
+    public async Task<IActionResult> Create()
+    {
         await PopulateGenresAsync();
         return View(new Movie());
     }
@@ -199,7 +151,8 @@ public class MovieController : Controller
     // POST /Movie/Create
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Name,GenreId,ImageUrl")] Movie movie) {
+    public async Task<IActionResult> Create([Bind("Name,GenreId,ImageUrl")] Movie movie)
+    {
         await ValidateGenreAsync(movie.GenreId);
 
         if (!ModelState.IsValid)
@@ -208,12 +161,7 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        movie.Name = movie.Name.Trim();
-        movie.ImageUrl = string.IsNullOrWhiteSpace(movie.ImageUrl) ? null : movie.ImageUrl.Trim();
-        movie.IsAvailable = true;
-
-        _db.Movies.Add(movie);
-        await _db.SaveChangesAsync();
+        await _movieService.CreateAsync(movie);
 
         TempData["Success"] = $"Le film « {movie.Name} » a été ajouté.";
         return RedirectToAction(nameof(Index));
@@ -221,8 +169,9 @@ public class MovieController : Controller
 
     // GET /Movie/Edit/1
     [HttpGet("Edit/{id:int}")]
-    public async Task<IActionResult> Edit(int id) {
-        Movie? movie = await _db.Movies.FindAsync(id);
+    public async Task<IActionResult> Edit(int id)
+    {
+        Movie? movie = await _movieService.GetForEditAsync(id);
         if (movie is null)
         {
             return NotFound();
@@ -237,20 +186,20 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
-        [Bind("Id,Name,GenreId,ImageUrl")] Movie movie)
+        [Bind("Id,Name,GenreId,ImageUrl,RowVersion")] Movie movie)
     {
         if (id != movie.Id)
         {
             return NotFound();
         }
 
-        Movie? existing = await _db.Movies.FindAsync(id);
-        if (existing is null)
-        {
-            return NotFound();
-        }
-
         await ValidateGenreAsync(movie.GenreId);
+        if (movie.RowVersion is null || movie.RowVersion.Length == 0)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "La version du film est manquante. Rechargez la page avant de réessayer.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -258,25 +207,23 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        existing.Name = movie.Name.Trim();
-        existing.GenreId = movie.GenreId;
-        existing.ImageUrl = string.IsNullOrWhiteSpace(movie.ImageUrl) ? null : movie.ImageUrl.Trim();
-
-        try
+        MovieUpdateResult result = await _movieService.UpdateAsync(movie);
+        switch (result.Status)
         {
-            await _db.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!await _db.Movies.AnyAsync(m => m.Id == id))
-            {
+            case MovieUpdateStatus.NotFound:
                 return NotFound();
-            }
 
-            throw;
+            case MovieUpdateStatus.Conflict:
+                Movie currentMovie = result.CurrentValues!;
+                ModelState.Clear();
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Ce film a été modifié par un autre utilisateur. Les valeurs actuelles sont affichées; vérifiez-les avant de réessayer.");
+                await PopulateGenresAsync(currentMovie.GenreId);
+                return View(currentMovie);
         }
 
-        TempData["Success"] = $"Le film « {existing.Name} » a été modifié.";
+        TempData["Success"] = $"Le film « {result.CurrentValues!.Name} » a été modifié.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -284,11 +231,7 @@ public class MovieController : Controller
     [HttpGet("Delete/{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        Movie? movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
+        Movie? movie = await _movieService.GetWithGenreAsync(id);
         return movie is null ? NotFound() : View(movie);
     }
 
@@ -298,100 +241,107 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        Movie? movie = await _db.Movies.FindAsync(id);
-        if (movie is null)
+        Movie? movie = await _movieService.GetWithGenreAsync(id);
+        if (movie is null || !await _movieService.DeleteAsync(id))
         {
             return NotFound();
         }
-
-        _db.Movies.Remove(movie);
-        await _db.SaveChangesAsync();
-        try
-        {
-            await _db.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!await _db.Movies.AnyAsync(m => m.Id == id))
-            {
-                return NotFound();
-            }
-
-            throw;
-        }
-
 
         TempData["Success"] = $"Le film « {movie.Name} » a été supprimé.";
         return RedirectToAction(nameof(Index));
     }
 
-    // GET /Movie/released/2020/03 (month optional: /Movie/released/2020)
-    // [HttpGet("released/{year:int:length(4)}/{month:int:range(1,12)}")]
-    // [HttpGet("released/{year:int:length(4)}")]
-    // public IActionResult ByRelease(int year, int month = 1)
-    // {
-    //     return Content($"Released in {year}, month {month:00}");
-    // }
+    // GET /Movie/Linq?genreId=...&page=1&pageSize=5 — requêtes I.5 et SQL généré
+    [HttpGet("Linq")]
+    public async Task<IActionResult> Linq(Guid? genreId, int page = 1, int pageSize = DefaultPageSize)
+    {
+        IReadOnlyList<Genre> genres = await _genreService.GetAllAsync();
+        Guid selectedGenre = genreId ?? genres.FirstOrDefault()?.Id ?? Guid.Empty;
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
-    private async Task<MovieDetailsViewModel?> BuildDetailsViewModelAsync
-      (int id, ReviewInputModel? newReview = null) {
-        Movie? movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
+        List<GenreDeletionViewModel> deletion = new();
+        foreach (Genre genre in genres)
+        {
+            deletion.Add(new GenreDeletionViewModel
+            {
+                GenreName = genre.Name,
+                CanDelete = await _genreService.CanDeleteGenreAsync(genre.Id),
+            });
+        }
 
-        if (movie is null) {
+        LinqDemoViewModel viewModel = new()
+        {
+            GenreId = selectedGenre,
+            Page = page,
+            PageSize = pageSize,
+            PaginatedSql = _movieService.GetAvailableMoviesByGenreSql(selectedGenre, page, pageSize),
+            EarlyToListSql = _movieService.GetAvailableMoviesByGenreEarlyToListSql(selectedGenre),
+            AvailablePage = await _movieService.GetAvailableMoviesByGenre(selectedGenre, page, pageSize),
+            AvailableEarlyToList = await _movieService.GetAvailableMoviesByGenreEarlyToList(selectedGenre, page, pageSize),
+            MovieList = await _movieService.GetMovieListAsync(),
+            CountByGenre = await _movieService.GetMovieCountByGenreAsync(),
+            MostRented = await _rentalService.GetMostRentedMoviesAsync(5),
+            NeverRented = await _rentalService.GetNeverRentedMoviesAsync(),
+            AverageRentalsPerCustomer = await _rentalService.GetAverageRentalsPerCustomerAsync(),
+            GenreDeletion = deletion,
+        };
+
+        ViewBag.Genres = new SelectList(genres, nameof(Genre.Id), nameof(Genre.Name), selectedGenre);
+        return View(viewModel);
+    }
+
+    private async Task<MovieDetailsViewModel?> BuildDetailsViewModelAsync(int id, ReviewInputModel? newReview = null)
+    {
+        Movie? movie = await _movieService.GetWithGenreAsync(id);
+        if (movie is null)
+        {
             return null;
         }
 
-        MovieDetailsViewModel viewModel = new() {
+        MovieDetailsViewModel viewModel = new()
+        {
             Movie = movie,
             NewReview = newReview ?? new ReviewInputModel(),
         };
 
-        viewModel.Customers = await _rentalDb.Customers
-            .AsNoTracking()
-            .Include(c => c.MembershipType)
-            .OrderBy(c => c.Name)
-            .ToListAsync();
-
-        try {
-            List<MovieReview> reviews = await _reviewService.GetForMovieAsync(id);
-            viewModel.Reviews = reviews;
-            viewModel.AverageRating = reviews.Count == 0
+        try
+        {
+            viewModel.Reviews = (await _reviewService.GetForMovieAsync(id)).ToList();
+            viewModel.AverageRating = viewModel.Reviews.Count == 0
                 ? null
-                : Math.Round(reviews.Average(r => r.Rating), 1);
-        } catch (Exception ex) when (ex is MongoException or TimeoutException) {
+                : Math.Round(viewModel.Reviews.Average(r => r.Rating), 1);
+        }
+        catch (Exception ex) when (ex is MongoException or TimeoutException)
+        {
             _logger.LogWarning(ex, "Impossible de charger les avis du film {MovieId} depuis MongoDB.", id);
-            viewModel.ReviewError =
-                "Les avis sont momentanément indisponibles : la base MongoDB est injoignable.";
+            viewModel.ReviewError = "Les avis sont momentanément indisponibles : la base MongoDB est injoignable.";
         }
 
         return viewModel;
     }
 
-    private async Task PopulateGenresAsync(Guid? selectedGenreId = null) {
-        List<Genre> genres = await _db.Genres
-            .AsNoTracking()
-            .OrderBy(g => g.Name)
-            .ToListAsync();
-
+    private async Task PopulateGenresAsync(Guid? selectedGenreId = null)
+    {
         ViewBag.Genres = new SelectList(
-            genres,
+            await _genreService.GetAllAsync(),
             nameof(Genre.Id),
             nameof(Genre.Name),
-            selectedGenreId
-        );
+            selectedGenreId);
     }
 
-    private async Task ValidateGenreAsync(Guid genreId) {
-        if (!await _db.Genres.AnyAsync(g => g.Id == genreId)) {
+    private async Task ValidateGenreAsync(Guid genreId)
+    {
+        if (!await _genreService.ExistsAsync(genreId))
+        {
             ModelState.AddModelError(nameof(Movie.GenreId), "Le genre sélectionné n'existe pas.");
         }
     }
 
-    private static List<string> ParseTags(string? tags) {
-        if (string.IsNullOrWhiteSpace(tags)) {
+    private static List<string> ParseTags(string? tags)
+    {
+        if (string.IsNullOrWhiteSpace(tags))
+        {
             return new List<string>();
         }
 

@@ -1,0 +1,34 @@
+@model ASPCoreFirstApp.Models.Genre
+@{
+    ViewData["Title"] = "Supprimer un genre";
+    bool canDelete = ViewBag.CanDelete is bool b && b;
+}
+
+<section class="page-section page-section--narrow">
+    <div class="page-header">
+        <div>
+            <h1>Supprimer le genre « @Model.Name »</h1>
+            <p class="page-subtitle">Un genre ne peut être supprimé que s'il ne contient aucun film.</p>
+        </div>
+        <a class="action-link" asp-action="Index">← Retour aux genres</a>
+    </div>
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
+    @if (canDelete)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="form-actions form-actions--top">
+            <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Annuler</a>
+        </form>
+    }
+    else
+    {
+        <div class="alert alert-warning" role="alert">
+            Ce genre contient encore des films : supprimez-les ou changez leur genre d'abord.
+        </div>
+    }
+</section>

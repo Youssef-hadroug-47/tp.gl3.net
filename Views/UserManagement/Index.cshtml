@@ -1,0 +1,37 @@
+@model List<ASPCoreFirstApp.ViewModels.UserListItemViewModel>
+@{
+    ViewData["Title"] = "Utilisateurs";
+}
+
+<section class="page-section">
+    <div class="page-header">
+        <div>
+            <h1>Utilisateurs</h1>
+            <p class="page-subtitle">@Model.Count compte(s) enregistré(s).</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="movie-table">
+            <thead>
+                <tr>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Ville</th>
+                    <th scope="col">Rôles</th>
+                    <th scope="col">Client n°</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td class="cell-name">@user.Email</td>
+                        <td>@(user.City ?? "—")</td>
+                        <td>@(user.Roles.Count == 0 ? "—" : string.Join(", ", user.Roles))</td>
+                        <td>@(user.CustomerId?.ToString() ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

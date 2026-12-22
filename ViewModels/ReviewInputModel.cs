@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace ASPCoreFirstApp.Models;
+namespace ASPCoreFirstApp.ViewModels;
+
+using ASPCoreFirstApp.Models;
 
 public class ReviewInputModel
 {

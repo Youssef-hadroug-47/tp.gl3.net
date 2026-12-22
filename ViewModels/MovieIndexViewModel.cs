@@ -1,4 +1,6 @@
-namespace ASPCoreFirstApp.Models;
+namespace ASPCoreFirstApp.ViewModels;
+
+using ASPCoreFirstApp.Models;
 
 public class MovieIndexViewModel
 {
@@ -7,6 +9,12 @@ public class MovieIndexViewModel
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 5;
     public int TotalCount { get; set; }
+
+    // Filtres de recherche (SearchAsync)
+    public string? Keyword { get; set; }
+    public Guid? GenreId { get; set; }
+    public bool OnlyAvailable { get; set; }
+    public IReadOnlyList<Genre> Genres { get; set; } = new List<Genre>();
 
     public int TotalPages => TotalCount == 0
         ? 0
